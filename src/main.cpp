@@ -1,5 +1,6 @@
 #include <iostream>
 #include <fstream>
+
 #include "encoder.hpp"
 
 // Implement writing header and writing to a file

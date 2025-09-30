@@ -8,5 +8,6 @@ include(sanitizers)
 
 # External libraries with cmake script
 subdirs(
+    lib
     src
 )
