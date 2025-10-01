@@ -1,6 +1,7 @@
 #include <iostream>
 #include <fstream>
 
+#include "decoder.hpp"
 #include "encoder.hpp"
 
 // Implement writing header and writing to a file
@@ -9,13 +10,14 @@
 
 int main()
 {
-    std::string data = "Hello World!";
+    std::ifstream in { "/home/roughero/Programming/Cpp/Projects/Huffman Encoder/read_orig.bin", std::ios::binary };
 
-    std::fstream out { "temp.huf", std::ios::binary | std::ios::out | std::ios::trunc };
+    std::fstream mid { "/home/roughero/Programming/Cpp/Projects/Huffman Encoder/encode.huf", std::ios::binary | std::ios::out | std::ios::in | std::ios::trunc };
 
-    auto freqTable = HuffmanEncoder::generateFrequencyTable(data);
-    auto hufTree   = HuffmanEncoder::generateHuffmanTree(freqTable);
-    auto bvTable   = HuffmanEncoder::generateBitVectorTable<u8>(std::move(hufTree));
+    std::ofstream out { "/home/roughero/Programming/Cpp/Projects/Huffman Encoder/read_decode.bin", std::ios::binary | std::ios::trunc };
 
-    HuffmanEncoder::encodeData(data, freqTable, bvTable, out);
+    HuffmanEncoder::encodeData<u8>(in, mid);
+    mid.clear(); // clear out any bad bits
+    mid.seekg(0, std::ios::beg); // reset read position
+    HuffmanEncoder::decodeData<u8>(mid, out);
 }

@@ -9,12 +9,18 @@ namespace Utils {
     template <typename BlockType>
         requires std::is_unsigned_v<BlockType>
     class BitVector {
-        static constexpr usize s_blockSize = sizeof(BlockType) * 8;
-
         std::vector<BlockType> m_blocks;
         usize m_bitCount {};
 
     public:
+        static constexpr usize blockSize = sizeof(BlockType) * 8;
+
+        BitVector() = default;
+        BitVector(usize bitCount, std::vector<BlockType> blocks)
+            : m_bitCount { bitCount }
+            , m_blocks { std::move(blocks) }
+        {
+        }
         // push a new bit to the end
         void push(bool bit);
         // push a new bitvector to the end
@@ -28,7 +34,7 @@ namespace Utils {
         auto size() const noexcept -> usize { return m_bitCount; }
         // Returns whether the bitvector is completely
         // filled without any trailing zeroes
-        auto filled() const noexcept -> bool { return m_bitCount % s_blockSize == 0; }
+        auto filled() const noexcept -> bool { return m_bitCount % blockSize == 0; }
 
         template <typename U>
         friend auto operator<<(std::ostream& os, BitVector<U> const& bvec) -> std::ostream&;

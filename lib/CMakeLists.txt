@@ -1,7 +1,8 @@
 add_library(encoder
     STATIC
-        encoder.cpp
         hufftree.cpp
+        encoder.cpp
+        decoder.cpp
 )
 
 target_include_directories(encoder

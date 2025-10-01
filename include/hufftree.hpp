@@ -2,6 +2,7 @@
 #include <variant>
 #include <memory>
 
+#include "utils/freqtable.hpp"
 #include "types.hpp"
 
 namespace HuffmanEncoder {
@@ -23,5 +24,8 @@ struct Node {
 
 auto getCount(HuffTree const& t) -> usize;
 void setCount(HuffTree& t, usize count);
+
+auto createHuffTree(Utils::FrequencyTable freqTable) -> HuffTree;
+
 auto operator<=>(HuffTree const& t1, HuffTree const& t2) -> std::strong_ordering;
 }
