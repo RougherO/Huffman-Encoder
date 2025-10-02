@@ -1,12 +1,7 @@
-#include <iostream>
 #include <fstream>
 
 #include "decoder.hpp"
 #include "encoder.hpp"
-
-// Implement writing header and writing to a file
-// Implement reading header and reading from a file
-// Implement decoder
 
 int main()
 {
@@ -16,8 +11,8 @@ int main()
 
     std::ofstream out { "/home/roughero/Programming/Cpp/Projects/Huffman Encoder/read_decode.bin", std::ios::binary | std::ios::trunc };
 
-    HuffmanEncoder::encodeData<u8>(in, mid);
+    HuffmanEncoder::encodeData(in, mid);
     mid.clear(); // clear out any bad bits
     mid.seekg(0, std::ios::beg); // reset read position
-    HuffmanEncoder::decodeData<u8>(mid, out);
+    HuffmanEncoder::decodeData(mid, out);
 }

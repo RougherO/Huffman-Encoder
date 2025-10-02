@@ -9,10 +9,12 @@ namespace Utils {
     template <typename BlockType>
         requires std::is_unsigned_v<BlockType>
     class BitVector {
-        std::vector<BlockType> m_blocks;
         usize m_bitCount {};
+        std::vector<BlockType> m_blocks;
 
     public:
+        using blockType = BlockType;
+
         static constexpr usize blockSize = sizeof(BlockType) * 8;
 
         BitVector() = default;
@@ -21,6 +23,7 @@ namespace Utils {
             , m_blocks { std::move(blocks) }
         {
         }
+
         // push a new bit to the end
         void push(bool bit);
         // push a new bitvector to the end
