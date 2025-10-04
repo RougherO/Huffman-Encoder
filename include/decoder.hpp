@@ -20,5 +20,5 @@ namespace detail {
     auto writeDecodedBits(BitVectorType const& bv, HuffTree tree, std::ostream& out) -> std::expected<usize, std::error_code>;
 }
 // Main function that runs the entire pipeline
-auto decodeData(std::istream& in, std::ostream& out) -> std::expected<usize, std::error_code>;
+auto decodeData(std::istream& in, std::ostream& out) -> std::expected<std::pair<usize, usize>, std::error_code>;
 }

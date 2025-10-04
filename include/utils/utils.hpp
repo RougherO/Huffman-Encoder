@@ -8,5 +8,3 @@ namespace Utils {
     };
 }
 }
-
-#define MAKE_ERRC() std::make_error_code(std::errc { errno })

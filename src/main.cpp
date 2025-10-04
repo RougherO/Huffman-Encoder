@@ -6,7 +6,8 @@
 
 #include "decoder.hpp"
 #include "encoder.hpp"
-#include "utils/utils.hpp"
+
+#define MAKE_ERRC() std::make_error_code(std::errc { errno })
 
 namespace fs = std::filesystem;
 
@@ -22,7 +23,7 @@ static constexpr std::string_view description = ""
 template <bool WithHelp = false>
 void printError(std::string_view error)
 {
-    std::println(std::cerr, "{}", error);
+    std::println(std::cerr, "error: {}", error);
     if constexpr (WithHelp) {
         std::println(std::cerr, "\n{}", description);
     }
@@ -48,13 +49,13 @@ int main(int argc, char** argv)
 
             if (arg == "-d" || arg == "--decompress") {
                 if (options.shouldCompress.has_value() && *options.shouldCompress) {
-                    printError<true>("Cannot have both `-c` and`-d` options together.");
+                    printError<true>("cannot have both `-c` and`-d` options together.");
                     return EXIT_FAILURE;
                 }
                 options.shouldCompress = false;
             } else if (arg == "-c" || arg == "--compress") {
                 if (options.shouldCompress.has_value() && !*options.shouldCompress) {
-                    printError<true>("Cannot have both `-c` and`-d` options together.");
+                    printError<true>("cannot have both `-c` and`-d` options together.");
                     return EXIT_FAILURE;
                 }
                 options.shouldCompress = true;
@@ -67,7 +68,7 @@ int main(int argc, char** argv)
         } else {
             auto file = fs::path { arg };
             if (!fs::exists(file)) {
-                printError<true>(std::format("'{}' does not exist.", file.c_str()));
+                printError(std::format("'{}' does not exist.", file.c_str()));
                 return EXIT_FAILURE;
             }
             options.files.emplace_back(std::move(file));
@@ -79,7 +80,7 @@ int main(int argc, char** argv)
     }
 
     if (options.files.empty()) {
-        printError<true>(std::format("No files specified for {}", *options.shouldCompress ? "compression" : "decompression"));
+        printError<true>(std::format("no files specified for {}", *options.shouldCompress ? "compression" : "decompression"));
         return EXIT_FAILURE;
     }
 
@@ -99,16 +100,17 @@ int main(int argc, char** argv)
 
             auto encodeResult = HuffmanEncoder::encodeData(fin, fout);
             if (!encodeResult) {
-                printError(std::format("{}: {}", file.c_str(), encodeResult.error().message()));
+                printError(std::format("failed to compress {}: {}", file.c_str(), encodeResult.error().message()));
             }
 
             if (options.showStat) {
-                usize originalSize     = fs::file_size(file);
-                usize bytesCompressed  = originalSize - *encodeResult;
-                float compressionRatio = static_cast<float>(bytesCompressed) / originalSize * 100.f;
+                isize originalSize     = fs::file_size(file);
+                isize compressedSize   = *encodeResult / 8;
+                float compressionRatio = (static_cast<float>(originalSize - compressedSize) / originalSize) * 100.f;
                 std::println("-- {} --", file.c_str());
-                std::println("\tBytes compressed: {}", bytesCompressed);
-                std::println("\tCompression Ratio: {}%", compressionRatio);
+                std::println("\tOriginal size: {}", originalSize);
+                std::println("\tCompressed size: {}", compressedSize);
+                std::println("\tCompression Ratio: {:.2f}%", compressionRatio);
             }
         }
     } else {
@@ -119,13 +121,24 @@ int main(int argc, char** argv)
                 continue;
             }
 
-            std::ofstream fout { file.stem().string() + ".dec", std::ios::binary | std::ios::trunc };
+            auto const outputFile = fs::path { file.stem().string() + ".dec" };
+            std::ofstream fout { outputFile, std::ios::binary | std::ios::trunc };
             if (!fout.is_open()) {
                 printError(std::format("failed to decompress {}: {}", file.c_str(), MAKE_ERRC().message()));
                 continue;
             }
 
-            HuffmanEncoder::decodeData(fin, fout);
+            auto decodeResult = HuffmanEncoder::decodeData(fin, fout);
+            if (!decodeResult) {
+                printError(std::format("failed to decompress {}: {}", file.c_str(), decodeResult.error().message()));
+            }
+
+            if (options.showStat) {
+                auto [originalSize, decompressedSize] = *decodeResult;
+                std::println("-- {} --", outputFile.c_str());
+                std::println("\tOriginal size: {}", originalSize);
+                std::println("\tDecompressed size: {}", decompressedSize);
+            }
         }
     }
 }

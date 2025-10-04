@@ -13,7 +13,7 @@ namespace detail {
     using BitVectorTableType = Utils::BitVectorTable<BitVectorType::blockType>;
 
     // Generate a frequency table from the stream of data
-    auto generateFrequencyTable(std::istream& in) -> Utils::FrequencyTable;
+    auto generateFrequencyTable(std::istream& in) -> std::expected<Utils::FrequencyTable, std::error_code>;
     // Generate a map of byte to the huffman code using the huffman tree
     auto generateBitVectorTable(HuffTree tree) -> BitVectorTableType;
     // Write the header information of the compressed file

@@ -1,3 +1,5 @@
+#include <cassert>
+
 #include "decoder.hpp"
 #include "utils/utils.hpp"
 
@@ -7,8 +9,8 @@ namespace detail {
     {
         Header header;
         in.read(reinterpret_cast<char*>(&header), sizeof(Header));
-        if (!in.good()) {
-            return std::unexpected { MAKE_ERRC() };
+        if (in.eof()) {
+            return std::unexpected { std::io_errc::stream };
         }
 
         return header;
@@ -24,8 +26,9 @@ namespace detail {
 
         std::vector<BitVectorType::blockType> blocks(encodedBlocksRounded);
         in.read(reinterpret_cast<char*>(blocks.data()), encodedBlocksRounded);
-        if (!in.good()) {
-            return std::unexpected { MAKE_ERRC() };
+
+        if (in.get(); !in.eof()) {
+            return std::unexpected { std::io_errc::stream };
         }
 
         return BitVectorType { encodedBitsCount, std::move(blocks) };
@@ -58,16 +61,15 @@ namespace detail {
             }
         }
 
-        if (!out.good()) {
-            return std::unexpected { MAKE_ERRC() };
+        if (out.bad()) {
+            return std::unexpected { std::io_errc::stream };
         }
 
-        out.clear(); // clear any error bits
         return out.tellp(); // return bytes decompressed
     }
 }
 
-auto decodeData(std::istream& in, std::ostream& out) -> std::expected<usize, std::error_code>
+auto decodeData(std::istream& in, std::ostream& out) -> std::expected<std::pair<usize, usize>, std::error_code>
 {
     auto headerReadResult = detail::readHeader(in);
     if (!headerReadResult) {
@@ -86,6 +88,6 @@ auto decodeData(std::istream& in, std::ostream& out) -> std::expected<usize, std
         return std::unexpected { writeDecodedBitsResult.error() };
     }
 
-    return writeDecodedBitsResult;
+    return std::pair { headerReadResult->originalSize, *writeDecodedBitsResult };
 }
 }

@@ -28,9 +28,6 @@ namespace Utils {
             return;
         }
 
-        // estimation
-        m_blocks.reserve(m_blocks.size() + bv.m_blocks.size() + 1);
-
         // carefully shift and add
         // new blocks
         auto carry = BlockType { 0 };
