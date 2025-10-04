@@ -11,6 +11,6 @@ function(enable_sanitizers TARGET)
     target_link_options(
         ${TARGET} 
         PRIVATE 
-            -fsanitize=address -fsanitize=bounds
+            -fsanitize=address -fsanitize=bounds -fsanitize=undefined
     )
 endfunction()

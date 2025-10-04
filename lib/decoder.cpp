@@ -3,28 +3,35 @@
 
 namespace HuffmanEncoder {
 namespace detail {
-    auto readHeader(std::istream& in) -> std::expected<Header, std::string_view>
+    auto readHeader(std::istream& in) -> std::expected<Header, std::error_code>
     {
         Header header;
         in.read(reinterpret_cast<char*>(&header), sizeof(Header));
+        if (!in.good()) {
+            return std::unexpected { MAKE_ERRC() };
+        }
+
         return header;
     }
 
-    auto readEncodedBits(std::istream& in, Header const header) -> std::expected<BitVectorType, std::string_view>
+    auto readEncodedBits(std::istream& in, Header header) -> std::expected<BitVectorType, std::error_code>
     {
         usize constexpr blockSize = BitVectorType::blockSize;
 
-        usize const encodedBitsCount     = header.compressedSize - sizeof(Header) * 8;
-        usize const encodedBitsRounded   = (encodedBitsCount + blockSize) & -blockSize; // next multiple of `blockSize`
-        usize const encodedBlocksRounded = encodedBitsRounded / blockSize;
+        usize encodedBitsCount     = header.compressedSize - sizeof(Header) * 8;
+        usize encodedBitsRounded   = (encodedBitsCount + blockSize) & -blockSize; // next multiple of `blockSize`
+        usize encodedBlocksRounded = encodedBitsRounded / blockSize;
 
         std::vector<BitVectorType::blockType> blocks(encodedBlocksRounded);
-        in.read(reinterpret_cast<char*>(blocks.data()), std::ssize(blocks));
+        in.read(reinterpret_cast<char*>(blocks.data()), encodedBlocksRounded);
+        if (!in.good()) {
+            return std::unexpected { MAKE_ERRC() };
+        }
 
         return BitVectorType { encodedBitsCount, std::move(blocks) };
     }
 
-    auto writeDecodedBits(BitVectorType const bv, HuffTree const tree, std::ostream& out) -> std::expected<usize, std::string_view> // NOLINT(performance-unnecessary-value-param)
+    auto writeDecodedBits(BitVectorType const& bv, HuffTree tree, std::ostream& out) -> std::expected<usize, std::error_code>
     {
         using BVecType = BitVectorType;
 
@@ -32,7 +39,7 @@ namespace detail {
 
         HuffTree const* curr = &tree;
         for (usize bitsRead = 0; auto block : bv.blocks()) {
-            for (int bitIndex = blockSize - 1; bitIndex >= 0;) {
+            for (isize bitIndex = blockSize - 1; bitIndex >= 0;) {
                 std::visit(Utils::Visitor {
                                [&](std::unique_ptr<Node> const& internal) {
                                    curr = std::array { &internal->left, &internal->right }[(block >> bitIndex) & 1];
@@ -51,12 +58,16 @@ namespace detail {
             }
         }
 
+        if (!out.good()) {
+            return std::unexpected { MAKE_ERRC() };
+        }
+
         out.clear(); // clear any error bits
-        return out.tellp() * 8; // return bits decompressed
+        return out.tellp(); // return bytes decompressed
     }
 }
 
-auto decodeData(std::istream& in, std::ostream& out) -> std::expected<usize, std::string_view>
+auto decodeData(std::istream& in, std::ostream& out) -> std::expected<usize, std::error_code>
 {
     auto headerReadResult = detail::readHeader(in);
     if (!headerReadResult) {
@@ -70,7 +81,10 @@ auto decodeData(std::istream& in, std::ostream& out) -> std::expected<usize, std
     }
 
     auto encodedBitVector       = *readEncodedBitsResult;
-    auto writeDecodedBitsResult = detail::writeDecodedBits(std::move(encodedBitVector), std::move(huffTree), out);
+    auto writeDecodedBitsResult = detail::writeDecodedBits(encodedBitVector, std::move(huffTree), out);
+    if (!writeDecodedBitsResult) {
+        return std::unexpected { writeDecodedBitsResult.error() };
+    }
 
     return writeDecodedBitsResult;
 }
